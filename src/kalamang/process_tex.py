@@ -4,6 +4,7 @@ import random
 import re
 import sys
 
+from TexSoup import TexSoup
 
 from pprint import pprint
 
@@ -19,110 +20,161 @@ def remove_tag(line, tag):
     result = re.sub(r"\\" + tag, "", result, flags=re.DOTALL)
     return result
 
+def get_surface(segmentation):
+    return re.sub("[-=∼ˈ*]", "", segmentation)
 
-def make_sub_example_fn(keep_pct_examples):
-    def sub_example_fn(m):
-        orig_text = m.group(0)
-        
-        # do_break = False
-        # if "‘Well, all these particular things" in orig_text:
-        #     do_break=True
-        
-        text = re.sub(r"\\medskip", r"\\\\", orig_text)
-        # if text != orig_text:
-        #     breakpoint()
-        text = re.sub(r"\n", " ", text)
 
-        if "\\corpussource" in orig_text or random.random() > keep_pct_examples:
+def make_sub_example_block_fn(keep_pct_examples):
+
+    def format_example_lines(segmentation, gloss, english, surface=None):
+        if surface is None:
+            surface = get_surface(segmentation)
+        if random.random() <= keep_pct_examples:
+            return f"\nSURFACE: {surface}\nSEGMENTATION: {segmentation}\nGLOSS: {gloss}\nENGLISH: {english}"
+        else:
             return "REDACTED"
 
-        input_lines = [s.strip() for s in text.split("\\\\") if s.strip()]
-        # input_lines = [text.split("\\\\")
-        output_texts = []
 
-        chunk_lines = []
-        for i, line in enumerate(input_lines): 
-            chunk_lines.append(line)
-            if "\\glt" in line:
-                if len(chunk_lines) == 3:
-                    # The format of 3-line segments can't be determined by latex code alone
-                    # These conditions are determined by inspection
-                    if re.search(r"\\label\{ex:(3|4):", orig_text):
-                        output_texts.append(f"\nSURFACE: {chunk_lines[-3]}\nSEGMENTATION: {chunk_lines[-2]}\nENGLISH: {chunk_lines[-1]}")
-                    else:
-                        output_texts.append(f"\nSEGMENTATION: {chunk_lines[-3]}\nGLOSS: {chunk_lines[-2]}\nENGLISH: {chunk_lines[-1]}")
-                elif len(chunk_lines) >= 4:
-                    gll_count = (" ".join(chunk_lines).count("\\gll"))
-                    # Special handling of examples that are spread out across multiple lines, e.g.:
-                    # Moloko
-                    # Segmentation line 1
-                    # Gloss 2
-                    # Segmentation line 2
-                    # Gloss line 2
-                    # English
-                    if gll_count < 2:
-                        output_texts.append(f"\nSURFACE FORM: {chunk_lines[-4]}\nSEGMENTATION: {chunk_lines[-3]}\nGLOSS: {chunk_lines[-2]}\nENGLISH: {chunk_lines[-1]}")
-                    elif gll_count == 2:
-                        if len(chunk_lines) == 6:
-                            output_texts.append(
-                                f"\nSURFACE FORM: {chunk_lines[-6]}\n"
-                                f"SEGMENTATION: {chunk_lines[-5]} {chunk_lines[-3]}\n"
-                                f"GLOSS: {chunk_lines[-4]} {chunk_lines[-2]}\n"
-                                f"ENGLISH: {chunk_lines[-1]}")
-                        elif len(chunk_lines) == 7:
-                            output_texts.append(
-                                f"\nSURFACE FORM: {chunk_lines[-7]} {chunk_lines[-4]}\n"
-                                f"SEGMENTATION: {chunk_lines[-6]} {chunk_lines[-3]}\n"
-                                f"GLOSS: {chunk_lines[-5]} {chunk_lines[-2]}\n"
-                                f"ENGLISH: {chunk_lines[-1]}")
-                            # print(output_texts[-1])
-                            # breakpoint()
-                    else:
-                        raise Exception("Unhandled example")
-                chunk_lines = []
-
-        if output_texts:
-            return "\n".join(output_texts)
+    def format_standard_example(text):
+        lines = text.split("\\\\")
+        if len(lines) == 3:
+            return format_example_lines(lines[0], lines[1], lines[2])
+        elif len(lines) == 4:
+            return format_example_lines(lines[1], lines[2], lines[3], lines[0])
         else:
-            return orig_text
-    return sub_example_fn
+            print(text)
+            raise ValueError("Unknown case")
+
+    def sub_example_fn(m):
+        orig_text = m.group(0)
+
+        text = re.sub(r"\s+", " ", orig_text)
+
+        if "zlast" in text:
+            print(text)
+            print(re.sub(r"\\zlast", r"\\end{exe}", text))
+            fdg
+
+        try:
+            soup = TexSoup(text)
+        except:
+            print(text)
+            dfgsdfkghsdhfg
+
+        output_parts = []
+
+        # soup = TexSoup(r"\begin{exe} \ex \gll bal se sor=at koraru\\ dog IAM fish=OBJ bite\\ \glt `The dog has bitten the fish.' } \ex \gll mu kiem\\ 3PL run\\ \glt `They run.' } \ex \gll ma reitkon purap-i an=at kamat=et\\ 3SG hundred fifty-OBJQNT 1SG=OBJ send=IRR\\ \glt `He sent me one hundred and fifty [thousand rupiah].' } \end{exe}")
+        # s2 = TexSoup(r"\begin{exe} \ex \begin{xlist} \exi{A:}{\gll naman=a se bot\\ who=FOC IAM go\\ \glt `Who has already gone?' } \exi{B:}{\gll *an se\\ 1SG IAM\\ \glt `Me.' } \end{xlist} \end{exe}")
 
 
-def sub_table_fn(m):
-    orig_text = m.group(0)
-    text = orig_text
-    text = re.sub(r"\\midrule", "", text)
-
-    # Special tables in Chapter 9 that have segmentation, gloss, and English
-    if re.search(r"\\label\{tab:(70|71|72|73|74|75|76|77|78|79|80)\}", orig_text):    
-        lines = text.split("\n")
-        while not lines[0].startswith("{"):
-            del lines[0]
-
-        output_segments = [lines[0]]
-        del lines[0]
-
-        lines = [line for line in " ".join(lines).split("\\\\") if line.strip()]
-
-        segmentation_lines = []
-        gloss_lines = []
-        english_lines = []
-
-        while len(lines) >= 3:
-            if not lines[0].strip().startswith("\\textit"):
-                del lines[0]
+        def process_chunks(chunks):
+            s = " ".join(chunks)
+            if len(s.split("\\\\")) in [3, 4]:
+                return format_standard_example(s)
             else:
-                segmentation_lines.extend(lines[0].split("&"))
-                gloss_lines.extend(lines[1].split("&"))
-                english_lines.extend(lines[2].split("&"))
-                del lines[:3]
-        
-        for seg, gloss, english in zip(segmentation_lines, gloss_lines, english_lines):
-            output_segments.append(f"SEGMENTATION: {seg}\nGLOSS:{gloss}\nENGLISH:{english}")
+                return s
 
-        return "\n".join(output_segments)
-    else:
-        return orig_text
+        def iter_soup():
+            """Iterate nodes, flattening the contents of xlist nodes."""
+            for item in soup.find("exe").contents:
+                if item.name == "xlist":
+                    for subitem in item.contents:
+                        yield subitem
+                else:
+                    yield item
+
+        chunks = []
+        for item in iter_soup():
+            if item.name in ["ex", "exi"]:
+                output_parts.append(process_chunks(chunks))
+                chunks = [str(item)]
+            else:
+                chunks.append(str(item))
+        output_parts.append(process_chunks(chunks))
+
+        # print("\n".join(output_parts))
+
+
+        return "\n".join(output_parts)
+
+        # for item in soup.find("exe").contents:
+        #     if item.name in ["ex", "exi", "xlist"]:
+        #         s = " ".join(chunks)
+        #         if len(s.split("\\\\")) in [3, 4]:
+        #             output_parts.append(format_standard_example(s))
+        #         else:
+        #             output_parts.append(s)
+
+
+        #         chunks = []
+        #         if item.name in ["ex", "exi"]:
+        #             chunks.append(str(item))
+        #         else:
+        #             for subitem in item.contents:
+        #                 if subitem.name in ["ex", "exi"]:
+
+
+
+            # else:
+            #     chunks.append(str(item))
+
+        # Flatten xlist
+        # if soup.find("xlist"):
+        #     breakpoint()
+
+        # if soup.find("exi"):
+        #     # print(soup.find("xlist").contents)
+        #     # breakpoint()
+
+        #     for ex in soup.find_all("exi"):
+        #         if len(ex.args) < 2:
+        #             print(text)
+        #             breakpoint()
+        #         else:
+        #             contents = ex.args[1].string
+        #             if len(contents.split("\\\\")) in [3, 4]:
+        #                 output_parts.append(format_standard_example(contents))
+        #             else:
+        #                 output_parts.append(contents)
+
+            # print("\n".join(output_parts))
+
+        if False:
+            if "\\begin{xlist}" in text:
+                if "\\exi" in text:
+                    parts = re.split(r"\\exi\{.*?\}", text, flags=re.DOTALL)
+                    output_parts.append(parts[0])
+                    for part in parts[1:]:
+                        part = re.sub(r"^\s*\{(.*)\}", lambda m: m.group(1), part, flags=re.DOTALL)
+                        output_parts.append(format_standard_example(part))
+                    # if "naman=a se bot" in text:
+                    #     breakpoint()
+                    print("\n".join(output_parts))
+
+                else:
+                    parts = re.split(r"\\ex", text, flags=re.DOTALL)
+
+                    output_parts.append(parts[0])
+                    if "He and his wife want to go to the market to buy stuff" in text:
+                        breakpoint()
+                        output_parts.append(format_standard_example(parts[1]))
+                    else:
+                        output_parts.append(parts[1])
+
+                    for part in parts[2:]:
+                        if len(part.split("\\\\")) not in [3, 4]:
+                            output_parts.append(part)                   
+                        else:
+                            output_parts.append(format_standard_example(part))
+
+
+        return ""
+        # if output_texts:
+        #     return "\n".join(output_texts)
+        # else:
+        #     return orig_text
+
+    return sub_example_fn
 
 
 def get_wordlist(text):
@@ -172,8 +224,8 @@ def common_clean(text):
 
     text = re.sub(r"\(\w\w\w\w\w\w\d\d\)", "", text)
     text = re.sub(r"\(\w\w\\_\w\w\w\w\d\d\)", "", text)
-    text = re.sub(r"\\jambox.*", "", text)
-
+    text = re.sub(r"\\jambox\*\s*\{\\href\{.*?\}\{.*?\}\}", "", text)
+    text = remove_tag(text, r"jambox\*")
 
     # Gloss commands
     text = re.sub(r"\{\\glkin\}", "VOL", text)
@@ -194,19 +246,12 @@ def common_clean(text):
     text = re.sub(r"\{\\gltt\}", "T", text)
     text = re.sub(r"\{\\glba\}", "FOC", text)
     text = re.sub(r"\{\\glcond\}", "COND", text)
-    text = re.sub(r"\{\\glten\}", "TEN", text) 
-
-    # Minor
-    text = remove_tag(text, "addbibresource")
-    text = remove_tag(text, "proofreader")
-    text = remove_tag(text, "lstset")
-    text = remove_tag(text, "BackBody")
-    text = remove_tag(text, "hyphenation")
-    text = remove_tag(text, "corpussource")
+    text = re.sub(r"\{\\glten\}", "TEN", text)
 
     text = re.sub(r"\\textsc\{(.*?)\}", lambda m: m.group(1).upper(), text)
-    text = re.sub(r"\[\w* \d\d\d\]", "", text)
-    text = re.sub(r"\(\wF.*?\)", "", text)
+    text = re.sub(r"\\textbf\{(.*?)\}", lambda m: m.group(1), text)
+    # text = re.sub(r"\[\w* \d\d\d\]", "", text)
+    # text = re.sub(r"\(\wF.*?\)", "", text)
     text = re.sub(r" +", " ", text)
     return text
 
@@ -220,20 +265,24 @@ def main():
     args = parser.parse_args()
 
 
-    lines = []
-    for line in sys.stdin:
-        lines.append(line.strip())
-    # lines = open("/home/jncc3/xlr_data/118/main_combined.tex").readlines()
+    # lines = []
+    # for line in sys.stdin:
+    #     lines.append(line.strip())
 
-    text = "\n".join(lines)
+    # text = "\n".join(lines)
+
+    text = open("344/main_combined.tex").read()
+
+    # Fix an example with a missing closing tag 
+    # text = re.sub(r"\\zlast", r"\\end{exe}", text)
+
 
     if args.mode == "grammar":
-        text = re.sub(r"\\ea.*?\\z", make_sub_example_fn(args.keep_pct_examples), text, flags=re.DOTALL)
-        text = re.sub(r"\\begin\{table\}.*?\\end\{table\}", sub_table_fn, text, flags=re.DOTALL)
-        text = re.sub(r"\\begin\{sidewaystable\}.*?\\end\{sidewaystable\}", sub_table_fn, text, flags=re.DOTALL)
-        text = re.sub(r"\\begin\{longtable\}.*?\\end\{longtable\}", sub_table_fn, text, flags=re.DOTALL)
         text = common_clean(text)
-        print(text)
+        # text = re.sub(r"\\ex.*?", make_sub_example_fn(args.keep_pct_examples), text, flags=re.DOTALL)
+        # text = re.sub(r"\\ex\b.*?(?=\\ex\b|\\end\{exe\})", make_sub_example_fn(args.keep_pct_examples), text, flags=re.DOTALL)
+        text = re.sub(r"\\begin{exe}.*?\\end{exe}", make_sub_example_block_fn(args.keep_pct_examples), text, flags=re.DOTALL)
+        # print(text)
     elif args.mode == "wordlist":
         text = common_clean(text)
         print(get_wordlist(text))
