@@ -23,11 +23,6 @@ mkdir -p $OUTPUT_DIR $WORK_DIR
     unzip -P kalamang dataset-encrypted-with-password-kalamang.zip
 )
 
-
-# # Temporary
-# (cd $INPUT_DIR && perl $BASE_DIR/src/latexpand.pl main.tex > $INPUT_DIR/main_combined.tex)
-# python $KALAMANG_SRC_DIR/process_tex.py $INPUT_DIR/main_combined.tex
-
 # Replace the top-level grammar with our own, which removes certain sections and chapters
 cp $KALAMANG_SRC_DIR/tex/main_grammar.tex $INPUT_DIR/main.tex
 
@@ -43,10 +38,5 @@ python $SRC_DIR/postprocess_grammar.py $WORK_DIR/intermediate_grammar.txt $OUTPU
 # Create heldout and test splits from MTOB
 python $KALAMANG_SRC_DIR/process_heldout_and_test.py $WORK_DIR/mtob/splits $OUTPUT_DIR
 
-
-# cp $KALAMANG_SRC_DIR/tex/wordlist.tex $INPUT_DIR/wordlist.tex
-# (cd $INPUT_DIR && perl $BASE_DIR/src/latexpand.pl wordlist.tex \
-#  | python $KALAMANG_SRC_DIR/process_tex.py wordlist \
-#  | detex \
-#  | python $KALAMANG_SRC_DIR/process_wordlist.py) > $OUTPUT_DIR/wordlist.json
+cp $WORK_DIR/mtob/resources/wordlist.json $OUTPUT_DIR
 
