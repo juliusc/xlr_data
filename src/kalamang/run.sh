@@ -1,46 +1,47 @@
-BOOK_COMMIT_HASH=108c0af624216a3845429eeb83f2de5ad0d69633
 BASE_DIR=$PWD
-KALAMANG_SRC_DIR=$PWD/src/kalamang
-OUTPUT_DIR=$PWD/kalamang
+SRC_DIR=$PWD/src
+KALAMANG_SRC_DIR=$SRC_DIR/kalamang
+OUTPUT_DIR=$PWD/outputs/kalamang
 WORK_DIR=$PWD/work
 INPUT_DIR=$WORK_DIR/344
-
 mkdir -p $OUTPUT_DIR $WORK_DIR
+
+# Download grammar book
 (
     cd $WORK_DIR
     git clone git@github.com:langsci/344.git
     cd 344
-    git checkout $BOOK_COMMIT_HASH
+    git checkout 108c0af624216a3845429eeb83f2de5ad0d69633
 )
+
+# Download MTOB dataset
+(
+    cd $WORK_DIR
+    git clone https://github.com/lukemelas/mtob.git
+    cd mtob
+    git checkout 0f5c939dc4e7ba7b2092eb115811941b32325667
+    unzip -P kalamang dataset-encrypted-with-password-kalamang.zip
+)
+
 
 # # Temporary
 # (cd $INPUT_DIR && perl $BASE_DIR/src/latexpand.pl main.tex > $INPUT_DIR/main_combined.tex)
 # python $KALAMANG_SRC_DIR/process_tex.py $INPUT_DIR/main_combined.tex
 
-# Replace the top-level grammar with our own
+# Replace the top-level grammar with our own, which removes certain sections and chapters
 cp $KALAMANG_SRC_DIR/tex/main_grammar.tex $INPUT_DIR/main.tex
 
 # Process grammar book
-
- python $KALAMANG_SRC_DIR/process_tex.py <(cd $INPUT_DIR && perl $BASE_DIR/src/latexpand.pl main.tex) \
+python $KALAMANG_SRC_DIR/process_tex.py <(cd $INPUT_DIR && perl $BASE_DIR/src/latexpand.pl main.tex) \
  | detex \
- | python $KALAMANG_SRC_DIR/remove_whitespace.py > $OUTPUT_DIR/grammar.txt
+ | python $SRC_DIR/remove_whitespace.py > $WORK_DIR/intermediate_grammar.txt
+# Get training / in-context examples
+python $SRC_DIR/extract_examples.py $WORK_DIR/intermediate_grammar.txt $OUTPUT_DIR/examples_train.jsonl
+# Finishing processing grammar book
+python $SRC_DIR/postprocess_grammar.py $WORK_DIR/intermediate_grammar.txt $OUTPUT_DIR/grammar.txt
 
- python $KALAMANG_SRC_DIR/process_tex.py <(cd $INPUT_DIR && perl $BASE_DIR/src/latexpand.pl main.tex) \
- | detex  > $OUTPUT_DIR/grammar.txt
-
-
-# # Process examples
-# (cd $INPUT_DIR && cat $OUTPUT_DIR/grammar.txt \
-#  | python $KALAMANG_SRC_DIR/process_examples.py) > $OUTPUT_DIR/examples.jsonl
-
-# # Process heldout examples
-# cp $KALAMANG_SRC_DIR/tex/heldout_and_test.tex $INPUT_DIR/heldout_and_tex.tex
-# (cd $INPUT_DIR && perl $BASE_DIR/src/latexpand.pl heldout_and_tex.tex \
-#  | python $KALAMANG_SRC_DIR/process_tex.py grammar \
-#  | detex \
-#  | python $KALAMANG_SRC_DIR/process_examples.py $OUTPUT_DIR) > $OUTPUT_DIR/heldout_and_test_examples.jsonl
-# python $KALAMANG_SRC_DIR/format_test_examples.py $OUTPUT_DIR
+# Create heldout and test splits from MTOB
+python $KALAMANG_SRC_DIR/process_heldout_and_test.py $WORK_DIR/mtob/splits $OUTPUT_DIR
 
 
 # cp $KALAMANG_SRC_DIR/tex/wordlist.tex $INPUT_DIR/wordlist.tex
