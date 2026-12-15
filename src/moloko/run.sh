@@ -32,5 +32,5 @@ python $MOLOKO_SRC_DIR/process_tex.py grammar <(cd $INPUT_DIR && perl $BASE_DIR/
  | detex \
  | python $SRC_DIR/remove_whitespace.py > $WORK_DIR/intermediate_heldout_and_test.txt
 
-python $SRC_DIR/extract_examples.py $WORK_DIR/intermediate_heldout_and_test.txt $SRC_DIR/examples_heldout.jsonl
-python $MOLOKO_SRC_DIR/split_heldout_and_test.py $SRC_DIR/examples_heldout.jsonl $OUTPUT_DIR
+python $SRC_DIR/extract_examples.py $WORK_DIR/intermediate_heldout_and_test.txt $WORK_DIR/examples_heldout_and_test.jsonl
+python $MOLOKO_SRC_DIR/split_heldout_and_test.py $WORK_DIR/examples_heldout_and_test.jsonl $OUTPUT_DIR

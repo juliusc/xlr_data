@@ -10,7 +10,7 @@ def main():
     args = parser.parse_args()
 
     text = open(args.input_file).read()
-    text = re.sub(r"START_EXAMPLE\n", "", text)
+    text = re.sub(r"START_EXAMPLE\n", "----------------\n", text)
     text = re.sub(r"END_EXAMPLE\n", "", text)
     with open(args.output_file, "w") as f:
         f.write(text)
