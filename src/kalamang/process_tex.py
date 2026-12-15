@@ -29,9 +29,9 @@ def format_example_lines(segmentation, gloss, english, surface=None, keep_pct_ex
     english = re.sub(r"`", "", english)
 
     if surface:
-        return f"\nSTART_EXAMPLE\nSURFACE: {surface}\nSEGMENTATION: {segmentation}\nGLOSS: {gloss}\nENGLISH: {english}\nEND_EXAMPLE\n"
+        return f"\nSTART_EXAMPLE\nSURFACE: {surface}\nSEGMENTED: {segmentation}\nGLOSS: {gloss}\nENGLISH: {english}\nEND_EXAMPLE\n"
     else:
-        return f"\nSTART_EXAMPLE\nSEGMENTATION: {segmentation}\nGLOSS: {gloss}\nENGLISH: {english}\nEND_EXAMPLE\n"
+        return f"\nSTART_EXAMPLE\nSEGMENTED: {segmentation}\nGLOSS: {gloss}\nENGLISH: {english}\nEND_EXAMPLE\n"
 
 
 def make_sub_gll(keep_pct_examples):

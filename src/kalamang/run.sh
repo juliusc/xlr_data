@@ -6,22 +6,22 @@ WORK_DIR=$PWD/work
 INPUT_DIR=$WORK_DIR/344
 mkdir -p $OUTPUT_DIR $WORK_DIR
 
-# Download grammar book
-(
-    cd $WORK_DIR
-    git clone git@github.com:langsci/344.git
-    cd 344
-    git checkout 108c0af624216a3845429eeb83f2de5ad0d69633
-)
+# # Download grammar book
+# (
+#     cd $WORK_DIR
+#     git clone git@github.com:langsci/344.git
+#     cd 344
+#     git checkout 108c0af624216a3845429eeb83f2de5ad0d69633
+# )
 
-# Download MTOB dataset
-(
-    cd $WORK_DIR
-    git clone https://github.com/lukemelas/mtob.git
-    cd mtob
-    git checkout 0f5c939dc4e7ba7b2092eb115811941b32325667
-    unzip -P kalamang dataset-encrypted-with-password-kalamang.zip
-)
+# # Download MTOB dataset
+# (
+#     cd $WORK_DIR
+#     git clone https://github.com/lukemelas/mtob.git
+#     cd mtob
+#     git checkout 0f5c939dc4e7ba7b2092eb115811941b32325667
+#     unzip -P kalamang dataset-encrypted-with-password-kalamang.zip
+# )
 
 # Replace the top-level grammar with our own, which removes certain sections and chapters
 cp $KALAMANG_SRC_DIR/tex/main_grammar.tex $INPUT_DIR/main.tex
