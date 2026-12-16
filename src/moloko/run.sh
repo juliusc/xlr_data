@@ -34,3 +34,10 @@ python $MOLOKO_SRC_DIR/process_tex.py grammar <(cd $INPUT_DIR && perl $BASE_DIR/
 
 python $SRC_DIR/extract_examples.py $WORK_DIR/intermediate_heldout_and_test.txt $WORK_DIR/examples_heldout_and_test.jsonl
 python $MOLOKO_SRC_DIR/split_heldout_and_test.py $WORK_DIR/examples_heldout_and_test.jsonl $OUTPUT_DIR
+
+# Create wordlist
+cp $MOLOKO_SRC_DIR/tex/wordlist.tex $INPUT_DIR
+python $MOLOKO_SRC_DIR/process_tex.py wordlist <(cd $INPUT_DIR && perl $BASE_DIR/src/latexpand.pl wordlist.tex) \
+ | detex \
+ | python $SRC_DIR/remove_whitespace.py \
+ | python $MOLOKO_SRC_DIR/postprocess_wordlist.py > $OUTPUT_DIR/wordlist.json

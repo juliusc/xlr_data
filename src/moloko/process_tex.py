@@ -244,7 +244,6 @@ def make_sub_nested_fn(keep_pct_examples):
 
 
 def get_wordlist(text):
-    regex = r"\\begin\{styleEntryParagraph\}.*?\\end\{styleEntryParagraph\}"
     segments = []
     for entry in re.findall(r"\\begin\{styleEntryParagraph\}.*?\\end\{styleEntryParagraph\}", text, flags=re.DOTALL):
         # English-Moloko
@@ -253,7 +252,7 @@ def get_wordlist(text):
             moloko = (
                 re.search(r"\\textstyleLexemeEM\{(.*?)\}", entry) or re.search(r"\\textstylefstandard\{(.*?)\}", entry)
             ).group(1)
-            segments.append(f"\nE-M\nENGLISH:{english}\nMOLOKO:{moloko}")
+            segments.append(f"\nSTART EM\nENGLISH: {english}\nMOLOKO: {moloko}\nEND EM")
         else:
             if "nendəye, nəngehe" in entry:
                 moloko = "nendəye, nəngehe"
@@ -275,7 +274,7 @@ def get_wordlist(text):
                     or re.search(r"\\textstyleflabel\{(.*?)\}", entry)
                     or re.search(r"\\textstyleSensenumber\{(.*?)\}", entry)
                 ).group(1)
-            segments.append(f"\nM-E\nMOLOKO:{moloko}\nPOS:{pos}\nENGLISH:{english}")
+            segments.append(f"\nSTART ME\nMOLOKO: {moloko}\nPOS: {pos}\nENGLISH: {english}\nEND ME")
 
     return "\n".join(segments)
 
