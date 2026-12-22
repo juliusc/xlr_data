@@ -6,13 +6,13 @@ WORK_DIR=$PWD/work
 INPUT_DIR=$WORK_DIR/118
 mkdir -p $OUTPUT_DIR $WORK_DIR
 
-# # Download grammar book
-# (
-#     cd $WORK_DIR
-#     git clone git@github.com:langsci/118.git
-#     cd 118
-#     git checkout 8c84b650c980d24d0811b9ea6e5106ebf1e67b0f
-# )
+# Download grammar book
+(
+    cd $WORK_DIR
+    git clone git@github.com:langsci/118.git
+    cd 118
+    git checkout 8c84b650c980d24d0811b9ea6e5106ebf1e67b0f
+)
 
 # Replace the top-level grammar with our own, which removes certain sections and chapters
 cp $MOLOKO_SRC_DIR/tex/main_grammar.tex $INPUT_DIR/main.tex
