@@ -3,6 +3,15 @@ import json
 import re
 
 
+def remove_literal_meaning(content):
+    content = re.sub(r"\s*\[lit\.[^\]]*\]", "", content, flags=re.IGNORECASE)
+    # Drop the whole parenthetical note, including any nonliteral commentary.
+    content = re.sub(r"\s*\([^()]*\blit\.[^()]*\)", "", content, flags=re.IGNORECASE)
+    # One Moloko source entry has an unclosed literal-meaning parenthesis.
+    content = re.sub(r"\s*\(lit\.[^)]*$", "", content, flags=re.IGNORECASE)
+    return content
+
+
 def main():
 
     parser = argparse.ArgumentParser(description="Extract examples from the output of a process_tex.py call")
@@ -21,6 +30,8 @@ def main():
             output = {"id": ex_id}
             for part in parts:
                 part_type, content = part.split(": ", 1)
+                if part_type == "ENGLISH":
+                    content = remove_literal_meaning(content)
                 content = re.sub(r"[\[\]]", "", content)
                 if part_type == "SURFACE":
                     output["src"] = content
