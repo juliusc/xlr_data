@@ -22,24 +22,24 @@ cp $FWE_SRC_DIR/tex/main_grammar.tex $INPUT_DIR/main.tex
 # Process grammar book
 (cd $INPUT_DIR && perl $BASE_DIR/src/latexpand.pl main.tex) \
  | python $FWE_SRC_DIR/process_tex.py grammar \
- --appendix-tex $INPUT_DIR/chapters/appendixA.tex $INPUT_DIR/chapters/appendixB.tex \
- | python $SRC_DIR/detex.py \
+ --appendix-tex $INPUT_DIR/chapters/appendixA.tex \
+ | detex \
  | python $SRC_DIR/remove_whitespace.py > $WORK_DIR/intermediate_grammar.txt
 # Get training / in-context examples
 (cd $INPUT_DIR && perl $BASE_DIR/src/latexpand.pl main.tex) \
  | python $FWE_SRC_DIR/process_tex.py examples \
- --appendix-tex $INPUT_DIR/chapters/appendixA.tex $INPUT_DIR/chapters/appendixB.tex \
- | python $SRC_DIR/detex.py \
+ --appendix-tex $INPUT_DIR/chapters/appendixA.tex \
+ | detex \
  | python $SRC_DIR/remove_whitespace.py > $WORK_DIR/intermediate_train.txt
 python $SRC_DIR/extract_examples.py $WORK_DIR/intermediate_train.txt $OUTPUT_DIR/examples_train.jsonl
 # Finishing processing grammar book
 python $SRC_DIR/postprocess_grammar.py $WORK_DIR/intermediate_grammar.txt $OUTPUT_DIR/grammar.txt
 
-# Create heldout and test splits directly from the appendix .tex files
-# (Appendix A -> heldout, Appendix B -> test)
-(cd $INPUT_DIR && perl $BASE_DIR/src/latexpand.pl chapters/appendixA.tex; perl $BASE_DIR/src/latexpand.pl chapters/appendixB.tex) \
+# Create heldout and test splits from Appendix A only
+# (first 70% -> test, remaining 30% -> heldout)
+(cd $INPUT_DIR && perl $BASE_DIR/src/latexpand.pl chapters/appendixA.tex) \
  | python $FWE_SRC_DIR/process_tex.py heldout \
- | python $SRC_DIR/detex.py \
+ | detex \
  | python $SRC_DIR/remove_whitespace.py > $WORK_DIR/intermediate_heldout_and_test.txt
 python $SRC_DIR/extract_examples.py $WORK_DIR/intermediate_heldout_and_test.txt $WORK_DIR/examples_heldout_and_test.jsonl
 python $FWE_SRC_DIR/split_heldout_and_test.py $WORK_DIR/examples_heldout_and_test.jsonl $OUTPUT_DIR
@@ -47,6 +47,6 @@ python $FWE_SRC_DIR/split_heldout_and_test.py $WORK_DIR/examples_heldout_and_tes
 # Create wordlist
 (cd $INPUT_DIR && perl $BASE_DIR/src/latexpand.pl chapters/appendixC.tex) \
  | python $FWE_SRC_DIR/process_tex.py wordlist \
- | python $SRC_DIR/detex.py \
+ | detex \
  | python $SRC_DIR/remove_whitespace.py \
  | python $FWE_SRC_DIR/postprocess_wordlist.py > $OUTPUT_DIR/wordlist.json
